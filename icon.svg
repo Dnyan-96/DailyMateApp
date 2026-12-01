@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#AC8AFF"/>
+      <stop offset="60%" stop-color="#7B52F4"/>
+      <stop offset="100%" stop-color="#6A42E8"/>
+    </linearGradient>
+    <radialGradient id="amberGlow" cx="78%" cy="80%" r="48%">
+      <stop offset="0%" stop-color="#FBBF44" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#FBBF44" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="118" fill="url(#bgGrad)"/>
+  <rect width="512" height="512" rx="118" fill="url(#amberGlow)"/>
+  <circle cx="110" cy="100" r="170" fill="#FFFFFF" fill-opacity="0.12"/>
+  <rect x="122" y="104" width="246" height="266" rx="46" fill="#FFFFFF" fill-opacity="0.36" transform="rotate(-11 256 256)"/>
+  <rect x="133" y="122" width="246" height="266" rx="48" fill="#FFFFFF"/>
+  <rect x="189" y="99" width="22" height="44" rx="11" fill="#FFE8B3"/>
+  <rect x="301" y="99" width="22" height="44" rx="11" fill="#FFE8B3"/>
+  <rect x="174" y="178" width="118" height="14" rx="7" fill="#8A68F8"/>
+  <rect x="174" y="214" width="160" height="14" rx="7" fill="#D6CEF8"/>
+  <rect x="174" y="250" width="94" height="14" rx="7" fill="#D6CEF8"/>
+  <circle cx="343" cy="343" r="83" fill="#FFFFFF"/>
+  <circle cx="343" cy="343" r="74" fill="#F5B035"/>
+  <path d="M311 345 L335 369 L378 321" fill="none" stroke="#FFFFFF" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M394 94 L402 115 L423 123 L402 131 L394 152 L386 131 L365 123 L386 115 Z" fill="#FFE8A3"/>
+</svg>

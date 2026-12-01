@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#F7F7FA" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="DailyMate" />
+  <title>DailyMate</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="icon" type="image/png" sizes="64x64" href="./favicon.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="user-chip" onclick="openProfileModal()">
+        <div class="avatar" id="headerAvatar">JS</div>
+        <div class="greeting" id="headerGreeting">Hi, J.Snow <span>👋</span></div>
+      </div>
+      <div class="top-actions">
+        <button class="circle-btn" aria-label="Search" onclick="toggleSearch()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </button>
+        <button class="circle-btn" id="rightHeaderBtn" aria-label="Options" onclick="handleRightHeaderClick()">
+          <svg id="bellIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <svg id="dotsIcon" style="display:none" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Collapsible Search Bar -->
+    <div class="search-bar-box" id="searchBarBox">
+      <div class="search-input-wrap">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8E8E9E" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="globalSearchInput" placeholder="Search notes, tasks, or schedule..." oninput="handleSearch(this.value)" />
+      </div>
+    </div>
+
+    <!-- SCREEN 1: HOME / CREATE -->
+    <main class="screen active" id="screen-home">
+      <h1 class="page-title">DailyMate</h1>
+      <p class="page-subtitle" id="homeDateText">Today January 11, 2027</p>
+
+      <div class="hero-grid">
+        <div class="hero-card purple" onclick="openNoteModal()">
+          <div class="hero-plus">+</div>
+          <div>
+            <div class="hero-label-sm">Create</div>
+            <div class="hero-label-lg">New Note</div>
+          </div>
+        </div>
+        <div class="hero-card amber" onclick="openTaskModal()">
+          <div class="hero-plus">+</div>
+          <div>
+            <div class="hero-label-sm">Create</div>
+            <div class="hero-label-lg">New Task</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="progress-card" onclick="advanceProfileProgress()">
+        <div class="progress-info">
+          <h4>Complete Your</h4>
+          <p id="profileSubText">Profile Setup</p>
+        </div>
+        <div class="progress-right">
+          <div class="progress-track">
+            <div class="progress-fill" id="profileProgressFill"></div>
+          </div>
+          <div class="progress-pct" id="profileProgressPct">80% Done</div>
+        </div>
+      </div>
+
+      <div class="section-row">
+        <h2 class="section-title">Actions</h2>
+      </div>
+
+      <div class="actions-grid">
+        <div class="action-tile" onclick="switchTab('notes')">
+          <div class="action-icon" style="background:#FFEAF2; color:#F062A6;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          </div>
+          <span>Notebook</span>
+        </div>
+        <div class="action-tile" onclick="triggerCameraCapture()">
+          <div class="action-icon" style="background:#EFEAFF; color:#8A68F8;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          </div>
+          <span>Camera</span>
+        </div>
+        <div class="action-tile" onclick="triggerAudioMemo()">
+          <div class="action-icon" style="background:#E6F5FF; color:#3B9EFF;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+          </div>
+          <span>Audio</span>
+        </div>
+        <div class="action-tile" onclick="openEventModal()">
+          <div class="action-icon" style="background:#FFF5DF; color:#F2B035;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          </div>
+          <span>Event</span>
+        </div>
+      </div>
+
+      <div class="scratch-card">
+        <div class="scratch-header">
+          <span>Scratch pad</span>
+          <span class="scratch-status" id="scratchStatus">Saved offline</span>
+        </div>
+        <textarea class="scratch-input" id="scratchPadInput" placeholder="Jot down quick thoughts... Auto-saves locally offline." oninput="saveScratchPad(this.value)"></textarea>
+      </div>
+      <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none" onchange="handleImageSelected(event)" />
+    </main>
+
+    <!-- SCREEN 2: NOTES -->
+    <main class="screen" id="screen-notes">
+      <div class="section-row">
+        <h2 class="section-title">Browse</h2>
+      </div>
+
+      <div class="browse-grid" id="browseFilters">
+        <div class="browse-item active" data-filter="all" onclick="setNoteFilter('all', this)">
+          <div class="browse-box" style="background:#EFEAFF; color:#8A68F8;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          </div>
+          <span>Shortcut</span>
+        </div>
+        <div class="browse-item" data-filter="High Priority" onclick="setNoteFilter('High Priority', this)">
+          <div class="browse-box" style="background:#E6F5FF; color:#3B9EFF;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5" fill="#fff"/></svg>
+          </div>
+          <span>Tags</span>
+        </div>
+        <div class="browse-item" data-filter="recent" onclick="setNoteFilter('recent', this)">
+          <div class="browse-box" style="background:#FFF5DF; color:#F2B035;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+          </div>
+          <span>Recent</span>
+        </div>
+        <div class="browse-item" data-filter="shared" onclick="setNoteFilter('shared', this)">
+          <div class="browse-box" style="background:#FFEAF4; color:#F062A6;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </div>
+          <span>Shared</span>
+        </div>
+      </div>
+
+      <div class="section-row" style="margin-bottom:4px;">
+        <h1 class="page-title" style="font-size:22px;">Daily Notes</h1>
+        <button class="section-link" onclick="setNoteFilter('all', document.querySelector('.browse-item'))">See All</button>
+      </div>
+      <p class="page-subtitle" id="notesCountLabel">4 Notes</p>
+
+      <div class="notes-stack" id="notesListContainer"></div>
+    </main>
+
+    <!-- SCREEN 3: TASKS / CHECKLISTS -->
+    <main class="screen" id="screen-tasks">
+      <div class="section-row">
+        <div>
+          <h1 class="page-title">My Tasks</h1>
+          <p class="page-subtitle" id="tasksCountLabel" style="margin-bottom:0;">Manage daily goals offline</p>
+        </div>
+        <button class="section-link" onclick="openTaskModal()">+ Add Task</button>
+      </div>
+      <div style="margin-top:16px;" id="tasksListContainer"></div>
+    </main>
+
+    <!-- SCREEN 4: CALENDAR -->
+    <main class="screen" id="screen-calendar">
+      <div class="section-row" style="margin-bottom:2px;">
+        <h1 class="page-title">My Calendar</h1>
+        <button class="section-link" onclick="openEventModal()">+ Event</button>
+      </div>
+      <p class="page-subtitle" id="calendarSelectedDate">January 17, 2027</p>
+
+      <div class="week-strip" id="weekStrip"></div>
+      <div class="timeline-list" id="calendarTimeline"></div>
+    </main>
+
+    <!-- Floating Action Button (Notes & Calendar) -->
+    <button class="fab-btn" id="floatingAddBtn" aria-label="Create new" onclick="handleFabClick()">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    </button>
+
+    <!-- Bottom Pill Navigation -->
+    <nav class="bottom-nav-wrap" aria-label="Primary Navigation">
+      <div class="bottom-nav">
+        <button class="nav-btn active" data-tab="home" onclick="switchTab('home')">
+          <span class="nav-icon-circle">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </span>
+          <span class="nav-label">Create</span>
+        </button>
+
+        <button class="nav-btn" data-tab="notes" onclick="switchTab('notes')">
+          <span class="nav-icon-circle">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+          </span>
+          <span class="nav-label">Notes</span>
+        </button>
+
+        <button class="nav-btn" data-tab="tasks" onclick="switchTab('tasks')">
+          <span class="nav-icon-circle">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          </span>
+          <span class="nav-label">Tasks</span>
+        </button>
+
+        <button class="nav-btn" data-tab="calendar" onclick="switchTab('calendar')">
+          <span class="nav-icon-circle">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          </span>
+          <span class="nav-label">Calend</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast">Saved offline</div>
+
+  <!-- Note Editor Modal -->
+  <div class="modal-backdrop" id="noteModal" onclick="closeModalOnBackdrop(event, 'noteModal')">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3 id="noteModalTitle">New Note</h3>
+        <button class="circle-btn" onclick="closeModal('noteModal')">✕</button>
+      </div>
+      <input type="hidden" id="editNoteId" />
+      <div class="field-group">
+        <label>Title</label>
+        <input class="field-input" id="noteTitleInput" placeholder="e.g., Sketch One UIScreen.." />
+      </div>
+      <div class="field-group">
+        <label>Details</label>
+        <textarea class="field-textarea" id="noteBodyInput" rows="4" placeholder="Write your note here..."></textarea>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <div class="field-group">
+          <label>Tag / Priority</label>
+          <select class="field-select" id="noteTagInput">
+            <option value="High Priority">High Priority</option>
+            <option value="Productive">Productive</option>
+            <option value="Design">Design</option>
+            <option value="Personal">Personal</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label>Card Theme</label>
+          <select class="field-select" id="noteColorInput">
+            <option value="lavender">Lavender</option>
+            <option value="sky">Sky Blue</option>
+            <option value="peach">Warm Peach</option>
+            <option value="mint">Fresh Mint</option>
+          </select>
+        </div>
+      </div>
+      <div id="noteMediaHolder"></div>
+      <button class="btn-primary" onclick="saveNoteFromModal()">Save Note</button>
+      <button class="btn-danger" id="deleteNoteBtn" style="display:none" onclick="deleteCurrentNote()">Delete Note</button>
+    </div>
+  </div>
+
+  <!-- Task Modal -->
+  <div class="modal-backdrop" id="taskModal" onclick="closeModalOnBackdrop(event, 'taskModal')">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3>Create New Task</h3>
+        <button class="circle-btn" onclick="closeModal('taskModal')">✕</button>
+      </div>
+      <div class="field-group">
+        <label>Task Description</label>
+        <input class="field-input" id="taskTitleInput" placeholder="e.g., Finish wireframe components" />
+      </div>
+      <div class="field-group">
+        <label>Priority</label>
+        <select class="field-select" id="taskPriorityInput">
+          <option value="High Priority">High Priority</option>
+          <option value="Productive">Productive</option>
+          <option value="Routine">Routine</option>
+        </select>
+      </div>
+      <button class="btn-primary" onclick="saveTaskFromModal()">Add Task</button>
+    </div>
+  </div>
+
+  <!-- Calendar Event Modal -->
+  <div class="modal-backdrop" id="eventModal" onclick="closeModalOnBackdrop(event, 'eventModal')">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3>Schedule Event</h3>
+        <button class="circle-btn" onclick="closeModal('eventModal')">✕</button>
+      </div>
+      <div class="field-group">
+        <label>Event Title</label>
+        <input class="field-input" id="eventTitleInput" placeholder="e.g., Schedule Client Meeting.." />
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <div class="field-group">
+          <label>Start Time</label>
+          <input class="field-input" id="eventStartInput" value="09:00 AM" />
+        </div>
+        <div class="field-group">
+          <label>End Time</label>
+          <input class="field-input" id="eventEndInput" value="10:30 AM" />
+        </div>
+      </div>
+      <div class="field-group">
+        <label>Accent Color</label>
+        <select class="field-select" id="eventThemeInput">
+          <option value="pink">Rose Pink</option>
+          <option value="blue">Ocean Blue</option>
+          <option value="purple">Royal Purple</option>
+        </select>
+      </div>
+      <button class="btn-primary" onclick="saveEventFromModal()">Add to Calendar</button>
+    </div>
+  </div>
+
+  <!-- Profile & Backup Modal -->
+  <div class="modal-backdrop" id="profileModal" onclick="closeModalOnBackdrop(event, 'profileModal')">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3>Profile & Offline Backup</h3>
+        <button class="circle-btn" onclick="closeModal('profileModal')">✕</button>
+      </div>
+      <div class="field-group">
+        <label>Display Name</label>
+        <input class="field-input" id="profileNameInput" value="J.Snow" />
+      </div>
+      <button class="btn-primary" onclick="saveProfileName()">Update Profile</button>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px;">
+        <button class="btn-primary" style="background:#1B1438;" onclick="exportBackup()">Export JSON</button>
+        <button class="btn-primary" style="background:#3B9EFF;" onclick="document.getElementById('importFile').click()">Import JSON</button>
+      </div>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackup(event)" />
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
