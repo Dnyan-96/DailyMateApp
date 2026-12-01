@@ -651,3 +651,76 @@
       await loadState();
       renderAll();
     })();
+
+    // ==========================================
+    // 5. IN-APP PWA INSTALL PROMPT CONTROLLER
+    // ==========================================
+    let deferredInstallPrompt = null;
+
+    function isAppInstalled() {
+      return (
+        window.matchMedia('(display-mode: standalone)').matches ||
+        window.navigator.standalone === true
+      );
+    }
+
+    function showInstallUI() {
+      if (isAppInstalled()) return;
+      const headerBtn = document.getElementById('headerInstallBtn');
+      const banner = document.getElementById('pwaInstallBanner');
+      if (headerBtn) headerBtn.style.display = 'inline-flex';
+      if (banner && !sessionStorage.getItem('dm_install_dismissed')) {
+        banner.classList.add('show');
+      }
+    }
+
+    function hideInstallUI() {
+      const headerBtn = document.getElementById('headerInstallBtn');
+      const banner = document.getElementById('pwaInstallBanner');
+      if (headerBtn) headerBtn.style.display = 'none';
+      if (banner) banner.classList.remove('show');
+    }
+
+    function dismissInstallBanner() {
+      sessionStorage.setItem('dm_install_dismissed', '1');
+      const banner = document.getElementById('pwaInstallBanner');
+      if (banner) banner.classList.remove('show');
+    }
+
+    async function triggerPwaInstall() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          showToast('Installing DailyMate...');
+          hideInstallUI();
+        }
+        deferredInstallPrompt = null;
+      } else {
+        document.getElementById('iosInstallModal').classList.add('open');
+      }
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      showInstallUI();
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      hideInstallUI();
+      showToast('DailyMate installed!');
+    });
+
+    window.addEventListener('load', () => {
+      if (isAppInstalled()) {
+        hideInstallUI();
+        return;
+      }
+      setTimeout(() => {
+        if (!isAppInstalled()) {
+          showInstallUI();
+        }
+      }, 900);
+    });

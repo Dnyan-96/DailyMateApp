@@ -968,3 +968,127 @@
       max-height: 150px;
       object-fit: cover;
     }
+
+    /* PWA Install Header Pill & Banner */
+    .install-header-btn {
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 99px;
+      background: linear-gradient(135deg, #9C7CF8, #7E57F5);
+      color: #FFFFFF;
+      border: none;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(126, 87, 245, 0.28);
+      transition: transform 0.15s ease;
+    }
+
+    .install-header-btn:active {
+      transform: scale(0.94);
+    }
+
+    .pwa-install-banner {
+      position: fixed;
+      bottom: calc(86px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%) translateY(140%);
+      width: calc(100% - 36px);
+      max-width: 394px;
+      background: var(--surface);
+      border: 1.5px solid #E5DEFF;
+      border-radius: 20px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 14px 32px rgba(27, 20, 56, 0.16);
+      z-index: 35;
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+    }
+
+    .pwa-install-banner.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .pwa-banner-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .pwa-banner-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      flex-shrink: 0;
+      box-shadow: 0 3px 10px rgba(134, 97, 248, 0.22);
+    }
+
+    .pwa-banner-text {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .pwa-banner-text strong {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pwa-banner-text span {
+      font-size: 11px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pwa-banner-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .pwa-btn-install {
+      background: linear-gradient(135deg, #9C7CF8, #7E57F5);
+      color: #FFFFFF;
+      border: none;
+      border-radius: 99px;
+      padding: 8px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .pwa-btn-install:active {
+      transform: scale(0.95);
+    }
+
+    .pwa-btn-close {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: none;
+      background: #F3F3F8;
+      color: var(--text-secondary);
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }

@@ -23,6 +23,10 @@
         <div class="greeting" id="headerGreeting">Hi, J.Snow <span>👋</span></div>
       </div>
       <div class="top-actions">
+        <button class="install-header-btn" id="headerInstallBtn" aria-label="Install App" onclick="triggerPwaInstall()" style="display:none;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Install</span>
+        </button>
         <button class="circle-btn" aria-label="Search" onclick="toggleSearch()">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         </button>
@@ -188,6 +192,21 @@
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
     </button>
 
+    <!-- PWA Install Prompt Banner -->
+    <div class="pwa-install-banner" id="pwaInstallBanner" role="region" aria-label="Install DailyMate App">
+      <div class="pwa-banner-left">
+        <img src="./icon-192.png" alt="DailyMate" class="pwa-banner-icon" />
+        <div class="pwa-banner-text">
+          <strong>Install DailyMate</strong>
+          <span>Add to home screen for offline access</span>
+        </div>
+      </div>
+      <div class="pwa-banner-actions">
+        <button class="pwa-btn-install" onclick="triggerPwaInstall()">Install</button>
+        <button class="pwa-btn-close" aria-label="Dismiss install banner" onclick="dismissInstallBanner()">✕</button>
+      </div>
+    </div>
+
     <!-- Bottom Pill Navigation -->
     <nav class="bottom-nav-wrap" aria-label="Primary Navigation">
       <div class="bottom-nav">
@@ -335,11 +354,38 @@
         <input class="field-input" id="profileNameInput" value="J.Snow" />
       </div>
       <button class="btn-primary" onclick="saveProfileName()">Update Profile</button>
+      <button class="btn-primary" id="profileInstallBtn" style="background:linear-gradient(135deg,#FBD678,#F2B035); color:#1D1D26; margin-top:10px;" onclick="closeModal('profileModal'); triggerPwaInstall();">📲 Install App on Device</button>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px;">
         <button class="btn-primary" style="background:#1B1438;" onclick="exportBackup()">Export JSON</button>
         <button class="btn-primary" style="background:#3B9EFF;" onclick="document.getElementById('importFile').click()">Import JSON</button>
       </div>
       <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackup(event)" />
+    </div>
+  </div>
+
+  <!-- Manual / iOS Install Guide Modal -->
+  <div class="modal-backdrop" id="iosInstallModal" onclick="closeModalOnBackdrop(event, 'iosInstallModal')">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3>Install DailyMate App</h3>
+        <button class="circle-btn" onclick="closeModal('iosInstallModal')">✕</button>
+      </div>
+      <p style="font-size:13px; color:var(--text-secondary); line-height:1.5; margin-bottom:14px;">
+        Install <strong>DailyMate</strong> directly to your home screen for full-screen offline access without browser bars:
+      </p>
+      <div class="scratch-card" style="margin-bottom:12px; background:var(--bg);">
+        <div style="font-size:13px; font-weight:700; margin-bottom:6px;">🤖 Android (Chrome / Edge / Brave)</div>
+        <p style="font-size:12px; color:var(--text-secondary); line-height:1.45;">
+          Tap the browser menu <strong>⋮</strong> in the top-right corner and select <strong>"Install app"</strong> or <strong>"Add to Home screen"</strong>.
+        </p>
+      </div>
+      <div class="scratch-card" style="margin-bottom:14px; background:var(--bg);">
+        <div style="font-size:13px; font-weight:700; margin-bottom:6px;">🍎 iPhone & iPad (Safari)</div>
+        <p style="font-size:12px; color:var(--text-secondary); line-height:1.45;">
+          Tap the <strong>Share</strong> icon <strong>⍗</strong> at the bottom of Safari, scroll down, and tap <strong>"Add to Home Screen"</strong>.
+        </p>
+      </div>
+      <button class="btn-primary" onclick="closeModal('iosInstallModal')">Got It</button>
     </div>
   </div>
 
