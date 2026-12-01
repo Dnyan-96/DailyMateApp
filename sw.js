@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dailymate-app-cache';
+const CACHE_NAME = 'dailymate-app-cache-01';
 const ASSETS = [
   './',
   './index.html',
