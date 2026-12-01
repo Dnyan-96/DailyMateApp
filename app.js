@@ -724,3 +724,32 @@
         }
       }, 900);
     });
+
+    // ==========================================
+    // 6. OPENING SPLASH ANIMATION CONTROLLER
+    // ==========================================
+    function playOpeningAnimation(isReplay = false) {
+      const overlay = document.getElementById('splashOverlay');
+      if (!overlay) return;
+
+      if (isReplay) {
+        const clone = overlay.cloneNode(true);
+        clone.classList.remove('exit', 'hidden');
+        overlay.parentNode.replaceChild(clone, overlay);
+      }
+
+      const activeOverlay = document.getElementById('splashOverlay');
+      clearTimeout(window._splashExitTimer);
+      clearTimeout(window._splashHideTimer);
+
+      window._splashExitTimer = setTimeout(() => {
+        activeOverlay.classList.add('exit');
+        window._splashHideTimer = setTimeout(() => {
+          activeOverlay.classList.add('hidden');
+        }, 620);
+      }, 2050);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      playOpeningAnimation(false);
+    });

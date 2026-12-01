@@ -15,6 +15,55 @@
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
+  <!-- Creative Opening Splash Animation -->
+  <div class="splash-overlay" id="splashOverlay" aria-hidden="true">
+    <div class="splash-orb orb-1"></div>
+    <div class="splash-orb orb-2"></div>
+    <div class="splash-orb orb-3"></div>
+
+    <div class="splash-content">
+      <div class="splash-logo-wrap">
+        <svg class="splash-logo-svg" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="splashBgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#AC8AFF"/>
+              <stop offset="60%" stop-color="#7B52F4"/>
+              <stop offset="100%" stop-color="#5E35E0"/>
+            </linearGradient>
+            <radialGradient id="splashAmberGlow" cx="78%" cy="80%" r="50%">
+              <stop offset="0%" stop-color="#FBBF44" stop-opacity="0.78"/>
+              <stop offset="100%" stop-color="#FBBF44" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <rect class="sp-squircle" width="512" height="512" rx="118" fill="url(#splashBgGrad)"/>
+          <rect width="512" height="512" rx="118" fill="url(#splashAmberGlow)"/>
+          <circle cx="110" cy="100" r="170" fill="#FFFFFF" fill-opacity="0.12"/>
+          <rect class="sp-back-card" x="122" y="104" width="246" height="266" rx="46" fill="#FFFFFF" fill-opacity="0.36"/>
+          <g class="sp-front-card">
+            <rect x="133" y="122" width="246" height="266" rx="48" fill="#FFFFFF"/>
+            <rect x="189" y="99" width="22" height="44" rx="11" fill="#FFE8B3"/>
+            <rect x="301" y="99" width="22" height="44" rx="11" fill="#FFE8B3"/>
+            <line class="sp-line sp-line-1" x1="181" y1="185" x2="285" y2="185" stroke="#8A68F8" stroke-width="14" stroke-linecap="round"/>
+            <line class="sp-line sp-line-2" x1="181" y1="221" x2="327" y2="221" stroke="#D6CEF8" stroke-width="14" stroke-linecap="round"/>
+            <line class="sp-line sp-line-3" x1="181" y1="257" x2="261" y2="257" stroke="#D6CEF8" stroke-width="14" stroke-linecap="round"/>
+          </g>
+          <g class="sp-badge">
+            <circle cx="343" cy="343" r="83" fill="#FFFFFF"/>
+            <circle cx="343" cy="343" r="74" fill="#F5B035"/>
+            <path class="sp-check" d="M311 345 L335 369 L378 321" fill="none" stroke="#FFFFFF" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+          <path class="sp-sparkle" d="M394 94 L402 115 L423 123 L402 131 L394 152 L386 131 L365 123 L386 115 Z" fill="#FFE8A3"/>
+        </svg>
+      </div>
+
+      <div class="splash-title">DailyMate</div>
+      <div class="splash-tagline">Notes • Tasks • Schedule</div>
+
+      <div class="splash-loader">
+        <div class="splash-loader-bar"></div>
+      </div>
+    </div>
+  </div>
   <div class="app-shell">
     <!-- Top Header -->
     <header class="top-bar">
@@ -354,6 +403,7 @@
         <input class="field-input" id="profileNameInput" value="J.Snow" />
       </div>
       <button class="btn-primary" onclick="saveProfileName()">Update Profile</button>
+      <button class="btn-primary" style="background:#F0EBFF; color:#7E57F5; margin-top:10px;" onclick="closeModal('profileModal'); playOpeningAnimation(true);">✨ Replay Opening Animation</button>
       <button class="btn-primary" id="profileInstallBtn" style="background:linear-gradient(135deg,#FBD678,#F2B035); color:#1D1D26; margin-top:10px;" onclick="closeModal('profileModal'); triggerPwaInstall();">📲 Install App on Device</button>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px;">
         <button class="btn-primary" style="background:#1B1438;" onclick="exportBackup()">Export JSON</button>
