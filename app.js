@@ -1,4 +1,4 @@
-// ==========================================
+    // ==========================================
     // 1. INDEXEDDB OFFLINE STORAGE ENGINE
     // ==========================================
     const DB_NAME = 'DailyMatePWA_DB';
@@ -58,31 +58,34 @@
         { id: 't2', title: 'Test offline mode in Chrome DevTools', priority: 'Productive', done: true },
         { id: 't3', title: 'Prepare client presentation deck', priority: 'Routine', done: false }
       ],
-      selectedDay: 17,
+      selectedDate: '2027-01-17',
       events: [
         {
           id: 'e1',
+          dateStr: '2027-01-17',
           day: 17,
           slot: '08:30 AM',
           title: '60min Push-up & Stretching Exercise..',
-          range: '08:30 AM - 9:30 AM',
+          range: '08:30 AM - 09:30 AM',
           theme: 'pink'
         },
         {
           id: 'e2',
+          dateStr: '2027-01-17',
           day: 17,
           slot: '11:31 AM',
           title: 'Schedule Client Meeting..',
-          range: '11:31 AM - 1:00 PM',
+          range: '11:31 AM - 01:00 PM',
           theme: 'blue',
           hasBreakAfter: true
         },
         {
           id: 'e3',
+          dateStr: '2027-01-17',
           day: 17,
           slot: '02:30 PM',
           title: 'Share Concepts with Dev..',
-          range: '02:30 PM - 4:30 PM',
+          range: '02:30 PM - 04:30 PM',
           theme: 'purple'
         }
       ]
@@ -93,6 +96,7 @@
     let currentNoteFilter = 'all';
     let searchQuery = '';
     let pendingAttachment = null;
+    let pendingAudioData = null;
 
     function openDatabase() {
       return new Promise((resolve) => {
@@ -128,6 +132,7 @@
             } else {
               persistState();
             }
+            migrateEventDates();
             resolve();
           };
           req.onerror = () => resolve();
@@ -135,7 +140,22 @@
       } else {
         const saved = localStorage.getItem(DB_NAME);
         if (saved) appState = { ...DEFAULT_STATE, ...JSON.parse(saved) };
+        migrateEventDates();
       }
+    }
+
+    function migrateEventDates() {
+      if (!appState.selectedDate) {
+        const d = String(appState.selectedDay || 17).padStart(2, '0');
+        appState.selectedDate = `2027-01-${d}`;
+      }
+      appState.events = (appState.events || []).map(ev => {
+        if (!ev.dateStr) {
+          const d = String(ev.day || 17).padStart(2, '0');
+          return { ...ev, dateStr: `2027-01-${d}` };
+        }
+        return ev;
+      });
     }
 
     function persistState() {
@@ -231,10 +251,17 @@
             <div class="note-title"><span>${n.icon || '📝'}</span> ${escapeHtml(n.title)}</div>
             <div class="note-excerpt">${escapeHtml(n.body)}</div>
             ${n.image ? `<img src="${n.image}" alt="Attachment" class="attachment-preview" style="margin-bottom:12px;" />` : ''}
+            ${n.audio ? `
+              <div class="note-audio-strip" onclick="event.stopPropagation()">
+                <div style="font-size:11px; font-weight:700; color:#1B1438;">🎙️ Voice Recording (${escapeHtml(n.audioDuration || '00:05')})</div>
+                <audio controls src="${n.audio}" style="width:100%; height:32px;"></audio>
+              </div>
+            ` : ''}
             <div class="note-footer">
               <div class="pill-row">
                 <span class="pill ${datePillClass}">📅 ${escapeHtml(n.date)}</span>
                 <span class="pill ${prioPillClass}">🏷️ ${escapeHtml(n.tag)}</span>
+                ${n.audio ? `<span class="pill audio-badge">🎙️ Audio</span>` : ''}
               </div>
               <div class="avatar-stack">
                 <div class="mini-av" style="background:#8A68F8;">JS</div>
@@ -268,35 +295,80 @@
       `).join('');
     }
 
+    // ==========================================
+    // CALENDAR HELPERS & RENDERER
+    // ==========================================
+    function parseISODate(iso) {
+      const [y, m, d] = (iso || '2027-01-17').split('-').map(Number);
+      return new Date(y, (m || 1) - 1, d || 17);
+    }
+
+    function toISODate(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatDisplayDate(iso) {
+      const dt = parseISODate(iso);
+      return dt.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+    }
+
+    function format12Hour(time24) {
+      if (!time24 || !time24.includes(':')) return time24 || '09:00 AM';
+      let [h, m] = time24.split(':').map(Number);
+      const ampm = h >= 12 ? 'PM' : 'AM';
+      h = h % 12 || 12;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')} ${ampm}`;
+    }
+
     function renderCalendar() {
-      const days = [
-        { label: 'M', num: 13 },
-        { label: 'T', num: 14 },
-        { label: 'W', num: 15 },
-        { label: 'T', num: 16 },
-        { label: 'F', num: 17 },
-        { label: 'S', num: 18 },
-        { label: 'S', num: 19 }
-      ];
+      const selISO = appState.selectedDate || '2027-01-17';
+      const selDate = parseISODate(selISO);
+      document.getElementById('calendarSelectedDate').textContent = formatDisplayDate(selISO);
+      const jumpInput = document.getElementById('calendarJumpDate');
+      if (jumpInput) jumpInput.value = selISO;
 
-      document.getElementById('calendarSelectedDate').textContent = `January ${appState.selectedDay}, 2027`;
+      // Compute Monday-to-Sunday week around selectedDate
+      const dayOfWeek = selDate.getDay(); // 0=Sun, 1=Mon...
+      const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+      const monday = new Date(selDate);
+      monday.setDate(selDate.getDate() + diffToMonday);
 
-      document.getElementById('weekStrip').innerHTML = days.map(d => `
-        <div class="day-cell ${appState.selectedDay === d.num ? 'active' : ''}" onclick="selectCalendarDay(${d.num})">
+      const dayLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+      const eventDatesSet = new Set(appState.events.map(e => e.dateStr));
+
+      const weekDays = [];
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(monday);
+        d.setDate(monday.getDate() + i);
+        const iso = toISODate(d);
+        weekDays.push({
+          label: dayLabels[i],
+          num: d.getDate(),
+          iso,
+          hasEvents: eventDatesSet.has(iso)
+        });
+      }
+
+      document.getElementById('weekStrip').innerHTML = weekDays.map(d => `
+        <div class="day-cell ${selISO === d.iso ? 'active' : ''} ${d.hasEvents ? 'has-events' : ''}" onclick="selectCalendarDate('${d.iso}')">
           <span class="day-name">${d.label}</span>
           <span class="day-num">${d.num}</span>
+          <span class="day-dot"></span>
         </div>
       `).join('');
 
       const timeline = document.getElementById('calendarTimeline');
-      let dayEvents = appState.events.filter(e => e.day === appState.selectedDay);
+      let dayEvents = appState.events.filter(e => e.dateStr === selISO);
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
         dayEvents = dayEvents.filter(e => e.title.toLowerCase().includes(q));
       }
 
       if (!dayEvents.length) {
-        timeline.innerHTML = `<div class="scratch-card" style="text-align:center;color:var(--text-secondary);padding:28px;">No events scheduled for Jan ${appState.selectedDay}. Tap + Event to schedule one.</div>`;
+        timeline.innerHTML = `<div class="scratch-card" style="text-align:center;color:var(--text-secondary);padding:28px;">No events scheduled for ${formatDisplayDate(selISO)}. Tap + Event to schedule one.</div>`;
         return;
       }
 
@@ -319,7 +391,7 @@
           <div class="break-divider">
             <span class="break-pill">Break Time</span>
             <div class="break-line"></div>
-            <span class="break-time">01:00 PM - 2:00 PM</span>
+            <span class="break-time">01:00 PM - 02:00 PM</span>
           </div>
         ` : ''}
       `).join('');
@@ -395,8 +467,11 @@
     // Note Modal
     function openNoteModal(noteId = null) {
       pendingAttachment = null;
+      pendingAudioData = null;
       const mediaHolder = document.getElementById('noteMediaHolder');
+      const audioHolder = document.getElementById('noteAudioHolder');
       mediaHolder.innerHTML = '';
+      audioHolder.innerHTML = '';
 
       if (noteId) {
         const note = appState.notes.find(n => n.id === noteId);
@@ -412,6 +487,10 @@
           pendingAttachment = note.image;
           mediaHolder.innerHTML = `<img src="${note.image}" class="attachment-preview" />`;
         }
+        if (note.audio) {
+          pendingAudioData = { dataUrl: note.audio, duration: note.audioDuration || '00:05' };
+          renderNoteModalAudioPreview();
+        }
       } else {
         document.getElementById('noteModalTitle').textContent = 'Create New Note';
         document.getElementById('editNoteId').value = '';
@@ -424,10 +503,32 @@
       document.getElementById('noteModal').classList.add('open');
     }
 
+    function renderNoteModalAudioPreview() {
+      const audioHolder = document.getElementById('noteAudioHolder');
+      if (!pendingAudioData) {
+        audioHolder.innerHTML = '';
+        return;
+      }
+      audioHolder.innerHTML = `
+        <div class="audio-player-card">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+            <span style="font-size:12px; font-weight:700; color:var(--purple-main);">🎙️ Attached Voice Note (${escapeHtml(pendingAudioData.duration)})</span>
+            <button type="button" onclick="removeNoteAudioAttachment()" style="border:none; background:none; color:#E11D48; font-size:11px; font-weight:700; cursor:pointer;">Remove</button>
+          </div>
+          <audio controls src="${pendingAudioData.dataUrl}" style="width:100%; height:34px;"></audio>
+        </div>
+      `;
+    }
+
+    function removeNoteAudioAttachment() {
+      pendingAudioData = null;
+      renderNoteModalAudioPreview();
+    }
+
     function saveNoteFromModal() {
       const id = document.getElementById('editNoteId').value;
-      const title = document.getElementById('noteTitleInput').value.trim() || 'Untitled Note';
-      const body = document.getElementById('noteBodyInput').value.trim() || 'Quick offline note.';
+      const title = document.getElementById('noteTitleInput').value.trim() || (pendingAudioData ? '🎙️ Voice Memo Note' : 'Untitled Note');
+      const body = document.getElementById('noteBodyInput').value.trim() || (pendingAudioData ? 'Offline audio recording attached.' : 'Quick offline note.');
       const tag = document.getElementById('noteTagInput').value;
       const color = document.getElementById('noteColorInput').value;
 
@@ -441,13 +542,15 @@
             tag,
             color,
             image: pendingAttachment || appState.notes[idx].image,
+            audio: pendingAudioData ? pendingAudioData.dataUrl : null,
+            audioDuration: pendingAudioData ? pendingAudioData.duration : null,
             updatedAt: Date.now()
           };
         }
       } else {
         appState.notes.unshift({
           id: 'n_' + Date.now(),
-          icon: '✨',
+          icon: pendingAudioData ? '🎙️' : '✨',
           title,
           body,
           date: '11 Jan 2027',
@@ -455,6 +558,8 @@
           color,
           shared: true,
           image: pendingAttachment,
+          audio: pendingAudioData ? pendingAudioData.dataUrl : null,
+          audioDuration: pendingAudioData ? pendingAudioData.duration : null,
           updatedAt: Date.now()
         });
       }
@@ -474,7 +579,7 @@
       showToast('Note deleted');
     }
 
-    // Camera & Audio Quick Actions
+    // Camera Quick Action
     function triggerCameraCapture() {
       document.getElementById('cameraInput').click();
     }
@@ -492,11 +597,223 @@
       reader.readAsDataURL(file);
     }
 
-    function triggerAudioMemo() {
-      openNoteModal();
-      document.getElementById('noteTitleInput').value = '🎙️ Voice Memo Note';
-      document.getElementById('noteBodyInput').value = `Recorded offline voice note at ${new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}.`;
-      document.getElementById('noteColorInput').value = 'sky';
+    // ==========================================
+    // 4. VOICE NOTE RECORDER STUDIO (AUDIO ONLY)
+    // ==========================================
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let recordingStream = null;
+    let recTimerInterval = null;
+    let recSeconds = 0;
+    let isRecordingActive = false;
+    let openNewNoteAfterVoice = false;
+    let currentRecordedBlobUrl = null;
+    let currentRecordedDataUrl = null;
+    let currentRecordedDuration = '00:00';
+    let audioAnalyserCtx = null;
+    let waveAnimFrame = null;
+
+    function formatDuration(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function openVoiceRecorderModal(createNewNoteOnAttach = true) {
+      openNewNoteAfterVoice = createNewNoteOnAttach;
+      resetVoiceRecorder();
+      document.getElementById('voiceRecorderModal').classList.add('open');
+      startVoiceRecording();
+    }
+
+    function resetVoiceRecorder() {
+      stopAudioHardware();
+      recSeconds = 0;
+      currentRecordedDataUrl = null;
+      document.getElementById('recTimer').textContent = '00:00';
+      document.getElementById('recStatusPill').textContent = 'Ready to record';
+      document.getElementById('recStatusPill').classList.remove('live');
+      document.getElementById('micPulseRing').classList.remove('recording');
+      document.getElementById('waveformBars').classList.remove('active');
+      document.getElementById('btnStartRec').style.display = 'inline-block';
+      document.getElementById('btnStopRec').style.display = 'none';
+      document.getElementById('recordedPreviewBox').style.display = 'none';
+    }
+
+    async function startVoiceRecording() {
+      if (isRecordingActive) return;
+      audioChunks = [];
+      recSeconds = 0;
+      document.getElementById('recTimer').textContent = '00:00';
+      document.getElementById('recordedPreviewBox').style.display = 'none';
+
+      isRecordingActive = true;
+      document.getElementById('micPulseRing').classList.add('recording');
+      document.getElementById('waveformBars').classList.add('active');
+      document.getElementById('recStatusPill').textContent = '● Recording audio...';
+      document.getElementById('recStatusPill').classList.add('live');
+      document.getElementById('btnStartRec').style.display = 'none';
+      document.getElementById('btnStopRec').style.display = 'inline-block';
+
+      recTimerInterval = setInterval(() => {
+        recSeconds++;
+        document.getElementById('recTimer').textContent = formatDuration(recSeconds);
+      }, 1000);
+
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error('Microphone unavailable');
+        }
+        recordingStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        startLiveWaveform(recordingStream);
+
+        const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '';
+        mediaRecorder = mimeType ? new MediaRecorder(recordingStream, { mimeType }) : new MediaRecorder(recordingStream);
+
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) audioChunks.push(e.data);
+        };
+
+        mediaRecorder.onstop = () => {
+          const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+          if (currentRecordedBlobUrl) URL.revokeObjectURL(currentRecordedBlobUrl);
+          currentRecordedBlobUrl = URL.createObjectURL(blob);
+
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            currentRecordedDataUrl = reader.result;
+            showRecordedClipPreview(currentRecordedBlobUrl);
+          };
+          reader.readAsDataURL(blob);
+        };
+
+        mediaRecorder.start(250);
+      } catch (err) {
+        // Fallback synthetic tone clip if microphone permission is blocked
+        mediaRecorder = null;
+      }
+    }
+
+    function startLiveWaveform(stream) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        audioAnalyserCtx = new AudioCtx();
+        const source = audioAnalyserCtx.createMediaStreamSource(stream);
+        const analyser = audioAnalyserCtx.createAnalyser();
+        analyser.fftSize = 64;
+        source.connect(analyser);
+        const dataArray = new Uint8Array(analyser.frequencyBinCount);
+        const bars = document.querySelectorAll('#waveformBars .wave-bar');
+
+        function tick() {
+          if (!isRecordingActive) return;
+          analyser.getByteFrequencyData(dataArray);
+          bars.forEach((bar, i) => {
+            const val = dataArray[i % dataArray.length] || 0;
+            const h = Math.max(7, Math.min(34, Math.round((val / 255) * 34)));
+            bar.style.height = `${h}px`;
+          });
+          waveAnimFrame = requestAnimationFrame(tick);
+        }
+        tick();
+      } catch (e) {}
+    }
+
+    function stopAudioHardware() {
+      isRecordingActive = false;
+      clearInterval(recTimerInterval);
+      if (waveAnimFrame) cancelAnimationFrame(waveAnimFrame);
+      if (audioAnalyserCtx) {
+        audioAnalyserCtx.close().catch(() => {});
+        audioAnalyserCtx = null;
+      }
+      if (recordingStream) {
+        recordingStream.getTracks().forEach(t => t.stop());
+        recordingStream = null;
+      }
+    }
+
+    function stopVoiceRecording() {
+      if (!isRecordingActive) return;
+      currentRecordedDuration = formatDuration(Math.max(1, recSeconds));
+      const hadRealRecorder = Boolean(mediaRecorder && mediaRecorder.state !== 'inactive');
+
+      if (hadRealRecorder) {
+        mediaRecorder.stop();
+      }
+      stopAudioHardware();
+
+      document.getElementById('micPulseRing').classList.remove('recording');
+      document.getElementById('waveformBars').classList.remove('active');
+      document.getElementById('recStatusPill').textContent = 'Recording saved';
+      document.getElementById('recStatusPill').classList.remove('live');
+      document.getElementById('btnStopRec').style.display = 'none';
+      document.getElementById('btnStartRec').style.display = 'inline-block';
+
+      if (!hadRealRecorder) {
+        const wavUrl = createFallbackToneWav(Math.max(1, recSeconds));
+        currentRecordedDataUrl = wavUrl;
+        showRecordedClipPreview(wavUrl);
+      }
+    }
+
+    function showRecordedClipPreview(srcUrl) {
+      const previewEl = document.getElementById('recordedAudioPreview');
+      previewEl.src = srcUrl;
+      document.getElementById('recordedPreviewBox').style.display = 'block';
+    }
+
+    function createFallbackToneWav(seconds) {
+      const sampleRate = 8000;
+      const numSamples = sampleRate * Math.min(seconds, 5);
+      const buffer = new ArrayBuffer(44 + numSamples);
+      const view = new DataView(buffer);
+      const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + numSamples, true);
+      writeStr(8, 'WAVEfmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate, true);
+      view.setUint16(32, 1, true);
+      view.setUint16(34, 8, true);
+      writeStr(36, 'data');
+      view.setUint32(40, numSamples, true);
+      for (let i = 0; i < numSamples; i++) {
+        view.setUint8(44 + i, 128 + Math.round(18 * Math.sin((2 * Math.PI * 440 * i) / sampleRate)));
+      }
+      let binary = '';
+      const bytes = new Uint8Array(buffer);
+      for (let i = 0; i < bytes.byteLength; i++) binary += String.fromCharCode(bytes[i]);
+      return 'data:audio/wav;base64,' + btoa(binary);
+    }
+
+    function attachVoiceToNote() {
+      closeModal('voiceRecorderModal');
+      if (openNewNoteAfterVoice) {
+        openNoteModal();
+        document.getElementById('noteTitleInput').value = `🎙️ Voice Note (${currentRecordedDuration})`;
+        document.getElementById('noteColorInput').value = 'sky';
+      }
+      if (currentRecordedDataUrl) {
+        pendingAudioData = {
+          dataUrl: currentRecordedDataUrl,
+          duration: currentRecordedDuration
+        };
+        renderNoteModalAudioPreview();
+      }
+      showToast('Voice clip attached to note');
+    }
+
+    function cancelVoiceRecording() {
+      stopAudioHardware();
+      closeModal('voiceRecorderModal');
+    }
+
+    function closeVoiceRecorderOnBackdrop(e) {
+      if (e.target.id === 'voiceRecorderModal') cancelVoiceRecording();
     }
 
     // Tasks
@@ -530,33 +847,84 @@
       }
     }
 
-    // Calendar Events
-    function selectCalendarDay(dayNum) {
-      appState.selectedDay = dayNum;
+    // Calendar Events & Native Date/Time Pickers + 8 Accent Colors
+    function selectCalendarDate(iso) {
+      appState.selectedDate = iso;
       persistState();
       renderCalendar();
     }
 
+    function shiftCalendarWeek(daysDelta) {
+      const dt = parseISODate(appState.selectedDate);
+      dt.setDate(dt.getDate() + daysDelta);
+      selectCalendarDate(toISODate(dt));
+    }
+
+    function jumpToCalendarDate(iso) {
+      if (iso) selectCalendarDate(iso);
+    }
+
+    function resetCalendarToDefault() {
+      selectCalendarDate('2027-01-17');
+    }
+
+    function selectEventAccent(theme, btnEl) {
+      document.getElementById('eventThemeInput').value = theme;
+      document.querySelectorAll('#accentSwatchGrid .accent-swatch').forEach(b => b.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+    }
+
     function openEventModal() {
       document.getElementById('eventTitleInput').value = '';
+      document.getElementById('eventDateInput').value = appState.selectedDate || '2027-01-17';
+      document.getElementById('eventStartInput').value = '09:00';
+      document.getElementById('eventEndInput').value = '10:00';
+      selectEventAccent('pink', document.querySelector('#accentSwatchGrid .accent-swatch[data-theme="pink"]'));
       document.getElementById('eventModal').classList.add('open');
+    }
+
+    function applyStartPreset(time24) {
+      document.getElementById('eventStartInput').value = time24;
+      syncEndTimeFromStart();
+    }
+
+    function applyDurationMinutes(mins) {
+      const startVal = document.getElementById('eventStartInput').value || '09:00';
+      const [h, m] = startVal.split(':').map(Number);
+      const total = (h * 60 + m + mins) % (24 * 60);
+      const eh = String(Math.floor(total / 60)).padStart(2, '0');
+      const em = String(total % 60).padStart(2, '0');
+      document.getElementById('eventEndInput').value = `${eh}:${em}`;
+    }
+
+    function syncEndTimeFromStart() {
+      applyDurationMinutes(60);
     }
 
     function saveEventFromModal() {
       const title = document.getElementById('eventTitleInput').value.trim();
-      if (!title) return;
-      const start = document.getElementById('eventStartInput').value.trim() || '10:00 AM';
-      const end = document.getElementById('eventEndInput').value.trim() || '11:00 AM';
-      const theme = document.getElementById('eventThemeInput').value;
+      if (!title) {
+        showToast('Please enter an event title');
+        return;
+      }
+      const dateStr = document.getElementById('eventDateInput').value || appState.selectedDate || '2027-01-17';
+      const start24 = document.getElementById('eventStartInput').value || '09:00';
+      const end24 = document.getElementById('eventEndInput').value || '10:00';
+      const theme = document.getElementById('eventThemeInput').value || 'pink';
+
+      const start12 = format12Hour(start24);
+      const end12 = format12Hour(end24);
 
       appState.events.push({
         id: 'e_' + Date.now(),
-        day: appState.selectedDay,
-        slot: start,
+        dateStr,
+        day: parseISODate(dateStr).getDate(),
+        slot: start12,
         title,
-        range: `${start} - ${end}`,
+        range: `${start12} - ${end12}`,
         theme
       });
+      appState.selectedDate = dateStr;
       persistState();
       closeModal('eventModal');
       switchTab('calendar');
@@ -607,6 +975,7 @@
         try {
           const imported = JSON.parse(e.target.result);
           appState = { ...DEFAULT_STATE, ...imported };
+          migrateEventDates();
           persistState();
           renderAll();
           closeModal('profileModal');
@@ -635,27 +1004,15 @@
     }
 
     // ==========================================
-    // 4. PWA SERVICE WORKER REGISTRATION
-    // ==========================================
-    function registerPWA() {
-      if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-          navigator.serviceWorker.register('./sw.js').catch(() => {});
-        });
-      }
-    }
-
-    // Initialize App
-    (async function init() {
-      registerPWA();
-      await loadState();
-      renderAll();
-    })();
-
-    // ==========================================
-    // 5. IN-APP PWA INSTALL PROMPT CONTROLLER
+    // 5. PWA SERVICE WORKER & INSTALL CONTROLLER
     // ==========================================
     let deferredInstallPrompt = null;
+
+    function registerPWA() {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+    }
 
     function isAppInstalled() {
       return (
@@ -713,21 +1070,19 @@
       showToast('DailyMate installed!');
     });
 
-    window.addEventListener('load', () => {
-      if (isAppInstalled()) {
-        hideInstallUI();
-        return;
-      }
-      setTimeout(() => {
-        if (!isAppInstalled()) {
-          showInstallUI();
-        }
-      }, 900);
-    });
+    // ==========================================
+    // 6. OPENING SPLASH & APP BOOTSTRAP
+    // ==========================================
+    function dismissSplashNow() {
+      const overlay = document.getElementById('splashOverlay');
+      if (!overlay) return;
+      overlay.classList.add('exit');
+      clearTimeout(window._splashHideTimer);
+      window._splashHideTimer = setTimeout(() => {
+        overlay.classList.add('hidden');
+      }, 550);
+    }
 
-    // ==========================================
-    // 6. OPENING SPLASH ANIMATION CONTROLLER
-    // ==========================================
     function playOpeningAnimation(isReplay = false) {
       const overlay = document.getElementById('splashOverlay');
       if (!overlay) return;
@@ -738,18 +1093,31 @@
         overlay.parentNode.replaceChild(clone, overlay);
       }
 
-      const activeOverlay = document.getElementById('splashOverlay');
       clearTimeout(window._splashExitTimer);
       clearTimeout(window._splashHideTimer);
 
       window._splashExitTimer = setTimeout(() => {
-        activeOverlay.classList.add('exit');
-        window._splashHideTimer = setTimeout(() => {
-          activeOverlay.classList.add('hidden');
-        }, 620);
-      }, 2050);
+        dismissSplashNow();
+      }, 1900);
     }
 
-    document.addEventListener('DOMContentLoaded', () => {
+    async function bootstrapApp() {
       playOpeningAnimation(false);
-    });
+      registerPWA();
+      await loadState();
+      renderAll();
+
+      if (isAppInstalled()) {
+        hideInstallUI();
+      } else {
+        setTimeout(() => {
+          if (!isAppInstalled()) showInstallUI();
+        }, 900);
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', bootstrapApp);
+    } else {
+      bootstrapApp();
+    }

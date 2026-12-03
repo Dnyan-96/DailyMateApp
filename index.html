@@ -15,8 +15,8 @@
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
-  <!-- Creative Opening Splash Animation -->
-  <div class="splash-overlay" id="splashOverlay" aria-hidden="true">
+  <!-- Creative Opening Splash Animation (Tap anywhere to skip) -->
+  <div class="splash-overlay" id="splashOverlay" onclick="dismissSplashNow()" aria-hidden="true">
     <div class="splash-orb orb-1"></div>
     <div class="splash-orb orb-2"></div>
     <div class="splash-orb orb-3"></div>
@@ -35,7 +35,7 @@
               <stop offset="100%" stop-color="#FBBF44" stop-opacity="0"/>
             </radialGradient>
           </defs>
-          <rect class="sp-squircle" width="512" height="512" rx="118" fill="url(#splashBgGrad)"/>
+          <rect width="512" height="512" rx="118" fill="url(#splashBgGrad)"/>
           <rect width="512" height="512" rx="118" fill="url(#splashAmberGlow)"/>
           <circle cx="110" cy="100" r="170" fill="#FFFFFF" fill-opacity="0.12"/>
           <rect class="sp-back-card" x="122" y="104" width="246" height="266" rx="46" fill="#FFFFFF" fill-opacity="0.36"/>
@@ -64,6 +64,7 @@
       </div>
     </div>
   </div>
+
   <div class="app-shell">
     <!-- Top Header -->
     <header class="top-bar">
@@ -146,7 +147,7 @@
           </div>
           <span>Camera</span>
         </div>
-        <div class="action-tile" onclick="triggerAudioMemo()">
+        <div class="action-tile" onclick="openVoiceRecorderModal(true)">
           <div class="action-icon" style="background:#E6F5FF; color:#3B9EFF;">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
           </div>
@@ -226,11 +227,23 @@
 
     <!-- SCREEN 4: CALENDAR -->
     <main class="screen" id="screen-calendar">
-      <div class="section-row" style="margin-bottom:2px;">
+      <div class="section-row" style="margin-bottom:4px;">
         <h1 class="page-title">My Calendar</h1>
         <button class="section-link" onclick="openEventModal()">+ Event</button>
       </div>
-      <p class="page-subtitle" id="calendarSelectedDate">January 17, 2027</p>
+
+      <div class="cal-nav-row">
+        <button class="cal-date-pill" onclick="document.getElementById('calendarJumpDate').showPicker ? document.getElementById('calendarJumpDate').showPicker() : document.getElementById('calendarJumpDate').click()">
+          <span id="calendarSelectedDate">January 17, 2027</span>
+          <span style="font-size:11px; color:var(--purple-main);">▾</span>
+        </button>
+        <input type="date" id="calendarJumpDate" style="position:absolute; opacity:0; pointer-events:none; width:1px; height:1px;" onchange="jumpToCalendarDate(this.value)" />
+        <div class="cal-week-arrows">
+          <button class="cal-arrow-btn" aria-label="Previous week" onclick="shiftCalendarWeek(-7)">‹</button>
+          <button class="cal-today-btn" onclick="resetCalendarToDefault()">Jan 17</button>
+          <button class="cal-arrow-btn" aria-label="Next week" onclick="shiftCalendarWeek(7)">›</button>
+        </div>
+      </div>
 
       <div class="week-strip" id="weekStrip"></div>
       <div class="timeline-list" id="calendarTimeline"></div>
@@ -306,7 +319,10 @@
         <input class="field-input" id="noteTitleInput" placeholder="e.g., Sketch One UIScreen.." />
       </div>
       <div class="field-group">
-        <label>Details</label>
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+          <label style="margin-bottom:0;">Details</label>
+          <button type="button" class="section-link" style="font-size:12px;" onclick="openVoiceRecorderModal(false)">🎙️ Record Voice</button>
+        </div>
         <textarea class="field-textarea" id="noteBodyInput" rows="4" placeholder="Write your note here..."></textarea>
       </div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
@@ -330,8 +346,55 @@
         </div>
       </div>
       <div id="noteMediaHolder"></div>
+      <div id="noteAudioHolder"></div>
       <button class="btn-primary" onclick="saveNoteFromModal()">Save Note</button>
       <button class="btn-danger" id="deleteNoteBtn" style="display:none" onclick="deleteCurrentNote()">Delete Note</button>
+    </div>
+  </div>
+
+  <!-- Voice Note Recorder Studio Modal (Audio Recording Only) -->
+  <div class="modal-backdrop" id="voiceRecorderModal" onclick="closeVoiceRecorderOnBackdrop(event)">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3>🎙️ Voice Note Studio</h3>
+        <button class="circle-btn" onclick="cancelVoiceRecording()">✕</button>
+      </div>
+
+      <div class="recorder-stage" id="recorderStage">
+        <div class="mic-pulse-ring" id="micPulseRing">
+          <div class="mic-core">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+          </div>
+        </div>
+
+        <div class="rec-timer" id="recTimer">00:00</div>
+        <div class="rec-status-pill" id="recStatusPill">Ready to record</div>
+
+        <div class="waveform-bars" id="waveformBars">
+          <span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span>
+          <span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span>
+          <span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span>
+          <span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span>
+          <span class="wave-bar"></span><span class="wave-bar"></span>
+        </div>
+
+        <div class="rec-controls" id="recControls">
+          <button type="button" class="rec-btn secondary" onclick="cancelVoiceRecording()">Cancel</button>
+          <button type="button" class="rec-btn record" id="btnStartRec" onclick="startVoiceRecording()">● Record</button>
+          <button type="button" class="rec-btn stop" id="btnStopRec" onclick="stopVoiceRecording()" style="display:none;">■ Stop &amp; Attach</button>
+        </div>
+      </div>
+
+      <div id="recordedPreviewBox" style="display:none; margin-top:12px;">
+        <div class="audio-player-card">
+          <div style="font-size:12px; font-weight:700; color:var(--purple-main); margin-bottom:6px;">✅ Recorded Voice Clip</div>
+          <audio id="recordedAudioPreview" controls style="width:100%; height:36px;"></audio>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px;">
+          <button type="button" class="btn-primary" style="background:#F0EBFF; color:#7E57F5;" onclick="resetVoiceRecorder()">↻ Re-record</button>
+          <button type="button" class="btn-primary" onclick="attachVoiceToNote()">Attach to Note</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -358,7 +421,7 @@
     </div>
   </div>
 
-  <!-- Calendar Event Modal -->
+  <!-- Calendar Event Modal (Native Date & Time Pickers + 8 Accent Colors) -->
   <div class="modal-backdrop" id="eventModal" onclick="closeModalOnBackdrop(event, 'eventModal')">
     <div class="modal-sheet">
       <div class="modal-head">
@@ -369,24 +432,70 @@
         <label>Event Title</label>
         <input class="field-input" id="eventTitleInput" placeholder="e.g., Schedule Client Meeting.." />
       </div>
+
+      <div class="field-group">
+        <label>Select Date</label>
+        <input type="date" class="field-input picker-input" id="eventDateInput" />
+      </div>
+
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
         <div class="field-group">
           <label>Start Time</label>
-          <input class="field-input" id="eventStartInput" value="09:00 AM" />
+          <input type="time" class="field-input picker-input" id="eventStartInput" value="09:00" onchange="syncEndTimeFromStart()" />
         </div>
         <div class="field-group">
           <label>End Time</label>
-          <input class="field-input" id="eventEndInput" value="10:30 AM" />
+          <input type="time" class="field-input picker-input" id="eventEndInput" value="10:30" />
         </div>
       </div>
+
+      <div class="field-group">
+        <label>Quick Time &amp; Duration</label>
+        <div class="preset-chip-row">
+          <button type="button" class="preset-chip" onclick="applyStartPreset('09:00')">09:00 AM</button>
+          <button type="button" class="preset-chip" onclick="applyStartPreset('11:30')">11:30 AM</button>
+          <button type="button" class="preset-chip" onclick="applyStartPreset('14:30')">02:30 PM</button>
+          <button type="button" class="preset-chip" onclick="applyStartPreset('17:00')">05:00 PM</button>
+        </div>
+        <div class="preset-chip-row" style="margin-top:6px;">
+          <button type="button" class="preset-chip dur" onclick="applyDurationMinutes(30)">+30 mins</button>
+          <button type="button" class="preset-chip dur" onclick="applyDurationMinutes(60)">+1 hr</button>
+          <button type="button" class="preset-chip dur" onclick="applyDurationMinutes(90)">+1.5 hrs</button>
+          <button type="button" class="preset-chip dur" onclick="applyDurationMinutes(120)">+2 hrs</button>
+        </div>
+      </div>
+
       <div class="field-group">
         <label>Accent Color</label>
-        <select class="field-select" id="eventThemeInput">
-          <option value="pink">Rose Pink</option>
-          <option value="blue">Ocean Blue</option>
-          <option value="purple">Royal Purple</option>
-        </select>
+        <input type="hidden" id="eventThemeInput" value="pink" />
+        <div class="accent-swatch-grid" id="accentSwatchGrid">
+          <button type="button" class="accent-swatch active" data-theme="pink" onclick="selectEventAccent('pink', this)">
+            <span class="swatch-dot" style="background:#F062A6;"></span><span>Rose</span>
+          </button>
+          <button type="button" class="accent-swatch" data-theme="blue" onclick="selectEventAccent('blue', this)">
+            <span class="swatch-dot" style="background:#3B9EFF;"></span><span>Ocean</span>
+          </button>
+          <button type="button" class="accent-swatch" data-theme="purple" onclick="selectEventAccent('purple', this)">
+            <span class="swatch-dot" style="background:#8A68F8;"></span><span>Purple</span>
+          </button>
+          <button type="button" class="accent-swatch" data-theme="emerald" onclick="selectEventAccent('emerald', this)">
+            <span class="swatch-dot" style="background:#10B981;"></span><span>Mint</span>
+          </button>
+          <button type="button" class="accent-swatch" data-theme="amber" onclick="selectEventAccent('amber', this)">
+            <span class="swatch-dot" style="background:#F59E0B;"></span><span>Amber</span>
+          </button>
+          <button type="button" class="accent-swatch" data-theme="coral" onclick="selectEventAccent('coral', this)">
+            <span class="swatch-dot" style="background:#F97316;"></span><span>Coral</span>
+          </button>
+          <button type="button" class="accent-swatch" data-theme="indigo" onclick="selectEventAccent('indigo', this)">
+            <span class="swatch-dot" style="background:#4F46E5;"></span><span>Indigo</span>
+          </button>
+          <button type="button" class="accent-swatch" data-theme="teal" onclick="selectEventAccent('teal', this)">
+            <span class="swatch-dot" style="background:#14B8A6;"></span><span>Teal</span>
+          </button>
+        </div>
       </div>
+
       <button class="btn-primary" onclick="saveEventFromModal()">Add to Calendar</button>
     </div>
   </div>
@@ -395,7 +504,7 @@
   <div class="modal-backdrop" id="profileModal" onclick="closeModalOnBackdrop(event, 'profileModal')">
     <div class="modal-sheet">
       <div class="modal-head">
-        <h3>Profile & Offline Backup</h3>
+        <h3>Profile &amp; Offline Backup</h3>
         <button class="circle-btn" onclick="closeModal('profileModal')">✕</button>
       </div>
       <div class="field-group">
@@ -430,7 +539,7 @@
         </p>
       </div>
       <div class="scratch-card" style="margin-bottom:14px; background:var(--bg);">
-        <div style="font-size:13px; font-weight:700; margin-bottom:6px;">🍎 iPhone & iPad (Safari)</div>
+        <div style="font-size:13px; font-weight:700; margin-bottom:6px;">🍎 iPhone &amp; iPad (Safari)</div>
         <p style="font-size:12px; color:var(--text-secondary); line-height:1.45;">
           Tap the <strong>Share</strong> icon <strong>⍗</strong> at the bottom of Safari, scroll down, and tap <strong>"Add to Home Screen"</strong>.
         </p>
